@@ -55,6 +55,36 @@
 .cl-sum b{font-size:18px;margin-right:2px}
 .cl-more>summary{cursor:pointer;font-weight:700;padding:10px 0}
 @media (min-width:760px){.cl-list{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}}
+.pre{gap:18px}
+.cd-hero{background:var(--ink);color:#fff;border-radius:28px;padding:clamp(26px,6vw,52px) clamp(20px,5vw,48px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;position:relative;overflow:hidden}
+.cd-hero::after{content:"";position:absolute;inset:auto -20% -60% -20%;height:70%;background:radial-gradient(closest-side,color-mix(in srgb,var(--lime) 28%,transparent),transparent);pointer-events:none}
+.cd-eyebrow{color:var(--lime);font-weight:800;letter-spacing:.02em;font-size:15px}
+.cd-title{font-family:var(--display);font-style:italic;font-weight:900;text-transform:uppercase;font-size:clamp(40px,10vw,76px);line-height:.88;margin:0}
+.cd-clock{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,2vw,14px);width:100%;max-width:620px;position:relative;z-index:1}
+.cd-unit{background:#161816;border:1px solid #2a2d2a;border-radius:18px;padding:clamp(10px,3vw,18px) 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.cd-n{font-family:var(--display);font-style:italic;font-weight:900;font-size:clamp(44px,13vw,104px);line-height:.9;color:var(--lime);font-variant-numeric:tabular-nums}
+.cd-unit span{font-size:clamp(10px,2.6vw,13px);font-weight:700;color:#b9bdb9;text-transform:uppercase;letter-spacing:.06em}
+.cd-when{max-width:46ch;margin:4px 0 0;color:#d9dcd9;font-size:15px;position:relative;z-index:1}.cd-when b{color:#fff}
+.cd-cal{background:var(--lime)!important;color:var(--ink)!important;border-color:var(--lime)!important;text-decoration:none;position:relative;z-index:1}
+.pre-intro{display:grid;grid-template-columns:minmax(0,200px) 1fr;gap:18px;align-items:center}
+.pre-intro img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.pre-intro p{margin:8px 0 0;font-size:15px}
+@media (max-width:560px){.pre-intro{grid-template-columns:1fr}.pre-intro img{aspect-ratio:16/10}}
+.pre-h{font-size:24px;margin:4px 0 10px}
+.pre-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pre-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.pre-card b{font-size:17px}.pre-card p{margin:0;font-size:14px;color:var(--muted)}
+.pre-ic{width:34px;height:34px;border-radius:10px;background:var(--ink);color:var(--lime);display:grid;place-items:center;font-weight:900}
+.pre-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.pre-day>div{border-left:4px solid var(--lime);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:3px}
+.pre-day b{font-size:16px}.pre-day span{font-size:13.5px;color:var(--muted)}
+.pre-list{display:flex;flex-direction:column;gap:10px}
+.pre-list>div{display:flex;gap:12px;align-items:flex-start}
+.pre-list .pb-num{flex:none}
+.pre-list b{display:block;font-size:15px}.pre-list small{display:block;font-size:13px;color:var(--muted)}
+.pre-list .done .pb-num{background:var(--lime);color:var(--ink);border-color:var(--lime)}
+.pre-list .now .pb-num{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+.pre-photos{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 </style>
 <title>Project Reset App</title>
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -2192,6 +2222,62 @@ function introView(c){
 // Stripe customer portal: manage the card, or cancel within the 7 day free trial
 const BILLING_URL="https://billing.stripe.com/p/login/14keXXarc4nV49i6oo";
 const billingNote=()=>`<p class="muted" style="font-size:13px">Your payment: <a href="${BILLING_URL}" target="_blank" rel="noopener">manage your card or cancel your trial</a>. Cancel within your first 7 days and you won't be charged.</p>`;
+/* ---------- pre-launch countdown: clients who join before the start date ---------- */
+const DEFAULT_LAUNCH="2027-01-04";
+const launchYmd=()=>{const st=DATA.settings||{};return st.launch===undefined||st.launch===null?DEFAULT_LAUNCH:st.launch};
+const launchDate=()=>{const l=launchYmd();return l?parseYmd(l):null};
+const day0Date=()=>{const d=launchDate();return d?addDays(d,-1):null};
+// Anyone already going through the programme (guides read) carries on as normal
+const preLaunch=c=>!!(c&&!c.test&&launchDate()&&ymd(TODAY)<ymd(day0Date())&&!introDone(c));
+const fmtDay=d=>d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"});
+function cdParts(){const t=launchDate();if(!t)return null;const ms=Math.max(0,t.getTime()-Date.now()),s=Math.floor(ms/1000);return{d:Math.floor(s/86400),h:Math.floor(s%86400/3600),m:Math.floor(s%3600/60),s:s%60}}
+const pad2=n=>String(n).padStart(2,"0");
+function cdHtml(){const p=cdParts();if(!p)return "";return [["d",p.d,p.d===1?"Day":"Days"],["h",pad2(p.h),"Hours"],["m",pad2(p.m),"Minutes"],["s",pad2(p.s),"Seconds"]].map(([k,v,l])=>`<div class="cd-unit"><b class="cd-n" data-cd="${k}">${v}</b><span>${l}</span></div>`).join("")}
+setInterval(()=>{const els=document.querySelectorAll("[data-cd]");if(!els.length)return;const p=cdParts();if(!p)return;els.forEach(e=>{const k=e.dataset.cd,v=k==="d"?String(p.d):pad2(p[k]);if(e.textContent!==v)e.textContent=v})},1000);
+function icsHref(){const l=launchYmd(),d0=ymd(day0Date());const dt=x=>x.replace(/-/g,"");const ev=(start,sum,desc)=>`BEGIN:VEVENT\r\nUID:${dt(start)}-projectreset@growlikevines\r\nDTSTAMP:${dt(ymd(TODAY))}T000000Z\r\nDTSTART;VALUE=DATE:${dt(start)}\r\nSUMMARY:${sum}\r\nDESCRIPTION:${desc}\r\nEND:VEVENT\r\n`;
+  const body=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Project Reset//EN\r\n${ev(d0,"Project Reset: Day 0 setup night","Log in to the app, read the 3 short guides and plan your first day.")}${ev(l,"Project Reset: Day 1","Day 1 of your 21 day reset. Start with your Day Open.")}END:VCALENDAR\r\n`;
+  return "data:text/calendar;charset=utf-8,"+encodeURIComponent(body)}
+function countdownView(m){
+  const first=esc((m.name||"").split(" ")[0]),L=launchDate(),D0=day0Date(),t=m.targets||null,active=m.status==="active"&&t;
+  const have=new Set(photosOf(m.id,"start").map(x=>x.kind)),missing=BODY_SHOTS.filter(k=>!have.has(k));
+  return `<div class="stack pre">
+    <section class="cd-hero">
+      <span class="cd-eyebrow">You're in${first?", "+first:""}.</span>
+      <h1 class="cd-title">Project Reset<br>starts in</h1>
+      <div class="cd-clock" role="timer" aria-live="off">${cdHtml()}</div>
+      <p class="cd-when"><b>Day 1: ${esc(fmtDay(L))}.</b> Your app opens the evening before, ${esc(fmtDay(D0))}, for your Day 0 setup night.</p>
+      <a class="btn cd-cal" href="${icsHref()}" download="project-reset.ics">Add the dates to my calendar</a>
+    </section>
+    <section class="card pre-intro">
+      <img src="/home/ellis-hero.webp" alt="Ellis Vine" loading="lazy">
+      <div><h2 class="sec-title" style="font-size:28px">21 days to change what's below the surface.</h2>
+      <p>Project Reset is a step by step guided process from Ellis Vine. Your nervous system, food, training and sleep, set out as one simple routine on your phone, so you can change how you think, look and feel.</p>
+      <p class="muted">It's not just what you do. It's how you do it, when you do it and why you do it.</p></div>
+    </section>
+    <section><h2 class="sec-title pre-h">What it'll do for you</h2>
+      <div class="pre-grid">
+        <div class="pre-card"><span class="pre-ic">${oxyArrow("up")}</span><b>Neurological</b><p>Change how your brain thinks, learns, responds and drives your behaviour.</p></div>
+        <div class="pre-card"><span class="pre-ic">${oxyArrow("centre")}</span><b>Physiological</b><p>Change how your body functions, responds, recovers and adapts.</p></div>
+        <div class="pre-card"><span class="pre-ic">${oxyArrow("down")}</span><b>Nervous system</b><p>Improve your ability to handle stress, return to calm and recover properly.</p></div>
+      </div></section>
+    <section class="card"><h2 class="sec-title pre-h" style="margin-top:0">How every day runs</h2>
+      <div class="pre-day"><div><b>Day Open</b><span>First thing. Get your heart rate up, eat Meal 1 in a calm state and set up your day.</span></div>
+      <div><b>Your day</b><span>Eat from your food list, hit your steps, protein and water, and train with intent.</span></div>
+      <div><b>Day Close</b><span>Look back, clear your head, plan tomorrow, then bring it down for the evening.</span></div></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">No counting, no guesswork. You open the app, follow the next step and tick it off.</p></section>
+    <section class="card"><h2 class="sec-title pre-h" style="margin-top:0">Before you start</h2>
+      <div class="pre-list">
+        <div class="done"><span class="pb-num">${TICK}</span><span><b>You're signed up</b><small>Your place on Project Reset is booked.</small></span></div>
+        <div class="${active?"done":"now"}"><span class="pb-num">${active?TICK:"2"}</span><span><b>${active?"Your daily targets are set":"Ellis sets your daily targets"}</b><small>${active?`${Number(t.steps).toLocaleString("en-GB")} steps · ${esc(t.protein)}g protein · ${esc(t.water)}L water`:"He's going through your answers. We'll email you when they're ready."}</small></span></div>
+        <div><span class="pb-num">3</span><span><b>Day 0: ${esc(fmtDay(D0))}</b><small>Log in, read 3 short guides and plan your first day.</small></span></div>
+        <div><span class="pb-num">4</span><span><b>Day 1: ${esc(fmtDay(L))}</b><small>Your 21 days begin.</small></span></div>
+      </div>
+      ${missing.length?`<div class="pre-photos"><b>${have.has("clothed")?"Add the rest of your starting photos":"Add your starting photos"}</b><p class="muted" style="font-size:13px;margin:2px 0 6px">Optional, but they make your Day 21 comparison much clearer. Only Ellis and the coaching team see them.</p>
+      ${missing.map(k=>`<div class="photo-row"><span style="flex:1;font-weight:600;font-size:14px">${esc(PHOTO_KINDS[k])}</span><label class="chip upload" for="wp-${k}">Add photo<input type="file" id="wp-${k}" data-photonow="${k}" data-slot="start" accept="image/*"></label></div>`).join("")}</div>`:""}
+    </section>
+    ${billingNote()}
+  </div>`;
+}
 function waitingView(p){
   const have=new Set(photosOf(p.id,"start").map(x=>x.kind)),missing=BODY_SHOTS.filter(k=>!have.has(k));
   return `<div class="stack">
@@ -2303,8 +2389,8 @@ function reviewView(){
         <label class="field" for="tg-steps">Steps a day<input class="input" id="tg-steps" type="number" min="1000" step="500" value="${t.steps}"></label>
         <label class="field" for="tg-protein">Protein a day (g)<input class="input" id="tg-protein" type="number" min="20" step="5" value="${t.protein}"></label>
         <label class="field" for="tg-water">Water a day (L)<input class="input" id="tg-water" type="number" min="1" step="0.5" value="${t.water}"></label>
-        <button class="btn primary" data-act="assign" data-c="${f.id}" style="min-height:52px">${active?"Save targets":"Assign targets & start Day 0"}</button>
-        ${active?"":`<small class="muted">They start on Day 0 once they've watched the intro videos, and Day 1 begins the next morning.</small>`}
+        <button class="btn primary" data-act="assign" data-c="${f.id}" style="min-height:52px">${active?"Save targets":preLaunch(f)?"Assign targets":"Assign targets & start Day 0"}</button>
+        ${active?"":preLaunch(f)?`<small class="muted">They'll see their targets on their countdown page. Their app opens on ${esc(fmtDay(day0Date()))} for Day 0, and Day 1 is ${esc(fmtDay(launchDate()))}.</small>`:`<small class="muted">They start on Day 0 once they've watched the intro videos, and Day 1 begins the next morning.</small>`}
       </section>
       ${active?"":`<section class="card stack" style="gap:12px"><div class="sec-head"><h2 class="sec-title" style="font-size:22px">Before starting assessment</h2></div>${assessTable(f)}</section>`}
       <section class="card target-set"><div class="sec-head"><h2 class="sec-title" style="font-size:22px">Account</h2></div>
@@ -2374,7 +2460,7 @@ const NAV_IC={today:ICO.today,tracker:ICO.tracker,food:ICO.food,meals:ICO.meals,
 const CLIENT_TABS=[["today","The Process"],["meals","Meals"],["tracker","Tracker"],["training","Workout"],["subconscious","Subconscious"]];
 // which bottom tab lights up for pages that sit under another one
 const NAV_OF={days:"today",rules:"today",food:"meals",nutrition:"meals",workout:"training",oxygen:"subconscious",progress:"tracker"};
-const navOn=()=>{if(!S.session||S.session.role==="coach")return false;const m=me();return m.status==="active"&&introDone(m)&&!S.checkin};
+const navOn=()=>{if(!S.session||S.session.role==="coach")return false;const m=me();return m.status==="active"&&introDone(m)&&!S.checkin&&!preLaunch(m)};
 function bottomNav(){
   return `<nav class="bnav" aria-label="Sections"><div class="bnav-in">${CLIENT_TABS.map(([k,l])=>`<button class="bn${k==="tracker"?" bn-main":""}" data-tab="${k}" ${(NAV_OF[S.tab]||S.tab)===k?'aria-current="page"':""}>${k==="tracker"?`<span class="bn-fab">${NAV_IC[k]}</span>`:NAV_IC[k]}<span>${l}</span></button>`).join("")}</div></nav>`;
 }
@@ -2773,7 +2859,7 @@ function numbersCard(){
 }
 /* ---------- client: today ---------- */
 function clientView(){
-  {const m=me();if(m.status!=="active")return waitingView(m);if(!introDone(m))return `<div class="stack">${introView(m)}</div>`}
+  {const m=me();if(preLaunch(m))return countdownView(m);if(m.status!=="active")return waitingView(m);if(!introDone(m))return `<div class="stack">${introView(m)}</div>`}
   if(S.checkin&&S.tab==="today")return weeklyView(S.checkin);
   if(S.tab==="tracker")return backChip()+trackerView();
   if(S.tab==="days")return daysView();
@@ -3741,7 +3827,7 @@ function coachDay(c,d,logs){
   return{d,date,l,wk,opened,closed,steps:hit("steps"),protein:hit("protein"),water:hit("water"),meals:fe.length,fruit:cnt(isFruit),veg:cnt(isVeg),trained:!!l.train_done||!!(l.ws&&l.ws.status==="COMPLETED"),ox:oxyOf(l).length,any:hasAny(l)};
 }
 function coachStats(c){
-  const logs=logsFor(c),today=clientDayNum(c),days=[];
+  const logs=logsFor(c),today=preLaunch(c)?0:clientDayNum(c),days=[];
   for(let d=1;d<=Math.min(Math.max(today,0),PROGRAMME_DAYS);d++)days.push(coachDay(c,d,logs));
   const past=days.filter(x=>x.d<today).slice(-7),rows=past.length?past:days.slice(-1),n=rows.length;
   const rate=k=>n?Math.round(rows.filter(x=>x[k]).length/n*100):0,count=k=>rows.filter(x=>x[k]).length;
@@ -3775,10 +3861,10 @@ function overviewView(){
   const order={bad:0,warn:1,new:2,ok:3};
   let rows=all.filter(s=>f==="all"?true:f==="test"?s.c.test:f==="real"?!s.c.test:s.status===f);
   rows.sort((a,b)=>(order[a.status]-order[b.status])||(a.score-b.score)||a.c.name.localeCompare(b.c.name));
-  const card=s=>{const[cls,lab]=CSTATUS[s.status],arm=S.delArm===s.c.id,R=s.R,stat=(l,p)=>`<span class="cs ${p>=70?"g":p>=45?"a":"r"}">${l} <b>${p}%</b></span>`;return `<article class="cl-card st-${s.status}">
+  const card=s=>{const[cls,lab]=preLaunch(s.c)?["","Pre-purchase"]:CSTATUS[s.status],arm=S.delArm===s.c.id,R=s.R,stat=(l,p)=>`<span class="cs ${p>=70?"g":p>=45?"a":"r"}">${l} <b>${p}%</b></span>`;return `<article class="cl-card st-${s.status}">
     <button class="cl-main" data-client="${s.c.id}">
       <div class="cl-top"><b>${esc(s.c.name)}</b>${s.c.test?`<span class="cl-test">Test</span>`:""}<span class="pill ${cls}">${lab}</span></div>
-      <div class="cl-meta">${s.today>0?`Day ${Math.min(s.today,PROGRAMME_DAYS)}/${PROGRAMME_DAYS} · ${s.streak} day streak · ${sinceTxt(s)}${weekStrip(s)}`:"Setting up for Day 1"}</div>
+      <div class="cl-meta">${s.today>0?`Day ${Math.min(s.today,PROGRAMME_DAYS)}/${PROGRAMME_DAYS} · ${s.streak} day streak · ${sinceTxt(s)}${weekStrip(s)}`:preLaunch(s.c)?`Pre-purchase: Starts ${esc(fmtShort(launchDate()))}`:"Setting up for Day 1"}</div>
       ${s.today>0?`<div class="cl-stats">${stat("Open",R.open)}${stat("Close",R.close)}${stat("Steps",R.steps)}${stat("Protein",R.protein)}${stat("Water",R.water)}</div>
       ${s.flags.length?`<div class="cl-flags">Watch: ${esc(s.flags[0])}${s.flags.length>1?` (+${s.flags.length-1})`:""}</div>`:""}`:""}
     </button>
@@ -3874,6 +3960,10 @@ function settingsView(){
       <label class="ask" for="q-text"><span>Quote</span><textarea class="input" id="q-text">${esc((quoteOf()||{}).text||"")}</textarea></label>
       <label class="ask" for="q-by"><span>Who said it</span><input class="input" id="q-by" value="${esc((quoteOf()||{}).by||"")}" autocomplete="off"></label>
       <div><button class="btn primary" data-act="save-quote">Save quote</button></div></section>
+    <section class="card stack" style="gap:10px"><h2 class="sec-title" style="font-size:22px">Start date</h2>
+      <p class="muted" style="font-size:13px;margin:0">Day 1 for everyone who joins before it. Until the day before (their Day 0 setup night), clients see a countdown instead of the app. Clear it to let new clients start straight away. Test accounts always start straight away.</p>
+      <label class="field" for="launch-date" style="max-width:240px">Day 1<input class="input" type="date" id="launch-date" value="${esc(launchYmd())}"></label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="save-launch">Save start date</button>${launchYmd()?`<button class="btn" data-act="clear-launch">No start date</button>`:""}</div></section>
     <p class="note">Protein targets are placeholders for Ellis to set. Week 2's theme and sticky note come from the Notion page.</p>
   </div>`;
 }
@@ -4002,6 +4092,7 @@ root.addEventListener("click",e=>{
   if(b.dataset.hview){S.hview=b.dataset.hview;return render()}
   if(b.dataset.sort){const k=b.dataset.sort;S.sort=S.sort.k===k?{k,dir:-S.sort.dir}:{k,dir:k==="name"||k==="status"||k==="last"?1:-1};return render()}
   if(act==="send-note"){const v=root.querySelector("#coachNote").value.trim(),id=b.dataset.c;b.disabled=true;api("/clients/"+id+"/note",{method:"PUT",body:{text:v}}).then(()=>{DATA.notes=DATA.notes||{};DATA.notes[id]={text:v,at:Date.now()};toast(v?"Note sent":"Note cleared");render()}).catch(x=>{toast(x.message);b.disabled=false});return}
+  if(act==="save-launch"||act==="clear-launch"){const v=act==="clear-launch"?"":(root.querySelector("#launch-date").value||"");api("/settings",{method:"PUT",body:{launch:v}}).then(()=>{DATA.settings=DATA.settings||{};DATA.settings.launch=v;toast(v?"Start date saved":"No start date: New clients start straight away");render()}).catch(x=>toast(x.message||"Couldn't save"));return}
   if(act==="save-quote"){const q={text:root.querySelector("#q-text").value.trim(),by:root.querySelector("#q-by").value.trim()};api("/settings",{method:"PUT",body:{quote:q}}).then(()=>{DATA.settings=DATA.settings||{};DATA.settings.quote=q;toast(q.text?"Quote saved":"Quote removed")}).catch(x=>toast(x.message));return}
   if(act==="save-weeks"){
     root.querySelectorAll("[data-w]").forEach(el=>{const w=WEEKS[el.dataset.w],f=el.dataset.f;w[f]=(f==="water"||f==="steps"||f==="protein")?Number(el.value)||0:el.value});
