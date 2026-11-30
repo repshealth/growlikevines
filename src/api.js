@@ -155,10 +155,17 @@ const publicUser = u => ({
 // The three intro videos, watched in order after the onboarding form
 const INTRO_VIDEOS = ["overview", "meals", "workout"];
 
+// Day 1 for everyone who joins before it (pre-purchases). "" means no start date: clients start straight away.
+const DEFAULT_LAUNCH = "2027-01-04";
+async function getLaunch(db) {
+  const r = await db.prepare("SELECT value FROM settings WHERE key = 'launch'").first();
+  return r ? String(JSON.parse(r.value).date || "") : DEFAULT_LAUNCH;
+}
+function dayBefore(ymd) { const d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 async function getSettings(db) {
   const row = await db.prepare("SELECT value FROM settings WHERE key = 'weeks'").first();
   const q = await db.prepare("SELECT value FROM settings WHERE key = 'quote'").first();
-  return { weeks: row ? JSON.parse(row.value) : null, quote: q ? JSON.parse(q.value) : null };
+  return { weeks: row ? JSON.parse(row.value) : null, quote: q ? JSON.parse(q.value) : null, launch: await getLaunch(db) };
 }
 async function extrasFor(db, userId) {
   const q = userId ? " WHERE user_id = ?" : "";
@@ -423,6 +430,8 @@ export async function onRequest(context) {
       if (i < 0) return err(400, "Unknown video");
       const done = me.intro ? JSON.parse(me.intro) : {};
       if (INTRO_VIDEOS.slice(0, i).some(k => !done[k])) return err(400, "Watch the videos in order.");
+      const launch = me.test ? "" : await getLaunch(db);
+      if (launch && londonToday() < dayBefore(launch)) return err(400, "Your guides open on your Day 0.");
       if (!done[INTRO_VIDEOS[i]]) done[INTRO_VIDEOS[i]] = new Date().toISOString();
       await db.prepare("UPDATE users SET intro = ? WHERE id = ?").bind(JSON.stringify(done), me.id).run();
       // Day 0 is the evening they finish the videos, so a client who logs in a few days after targets are set still gets their setup night
@@ -454,7 +463,7 @@ export async function onRequest(context) {
         if (client.status === "pending") {
           await db.prepare("UPDATE users SET targets = ?, status = 'active', start_date = ?, assigned_at = ? WHERE id = ?")
             .bind(JSON.stringify(t), londonToday(), new Date().toISOString(), client.id).run();
-          if (!client.test) later(sendEmail(env, client.email, targetsReadyEmail(origin, { name: client.name, targets: t })));
+          if (!client.test) { const launch = await getLaunch(db); later(sendEmail(env, client.email, targetsReadyEmail(origin, { name: client.name, targets: t, launch: launch && londonToday() < dayBefore(launch) ? launch : "" }))); }
         } else {
           await db.prepare("UPDATE users SET targets = ? WHERE id = ?").bind(JSON.stringify(t), client.id).run();
         }
@@ -531,6 +540,12 @@ export async function onRequest(context) {
 
     if (path === "/settings" && method === "PUT") {
       const b = await readBody(request);
+      if (b.launch !== undefined) {
+        const v = String(b.launch || "");
+        if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) return err(400, "Pick a valid date");
+        await db.prepare("INSERT INTO settings (key, value) VALUES ('launch', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ date: v })).run();
+        return json({ ok: true });
+      }
       // The quote at the top of every client's Morning
       if (b.quote !== undefined) {
         const text = String((b.quote && b.quote.text) || "").trim().slice(0, 1000), by = String((b.quote && b.quote.by) || "").trim().slice(0, 200);

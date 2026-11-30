@@ -41,17 +41,17 @@ export function welcomeEmail(origin, { name, link }) {
   return { subject: "You're in. Here's your onboarding form", html, text: text(html) + `\n\nYour onboarding form: ${link}` };
 }
 
-export function targetsReadyEmail(origin, { name, targets }) {
+export function targetsReadyEmail(origin, { name, targets, launch }) {
   const t = targets || {};
   const html = layout(origin, {
     heading: "Your targets are set.",
     body: `<p style="margin:0 0 14px">Hi ${first(name)},</p>
 <p style="margin:0 0 14px">I've been through your answers and set your daily targets:</p>
 <p style="margin:0 0 14px;font-size:18px;line-height:1.7"><b>${esc(Number(t.steps || 0).toLocaleString("en-GB"))}</b> steps<br><b>${esc(t.protein)}g</b> protein<br><b>${esc(t.water)}L</b> water</p>
-<p style="margin:0 0 14px">Log in, watch the 3 short videos, and that evening is your Day 0: Your set-up night, where you plan your first day. Day 1 starts the next morning.</p>`,
+${launch ? `<p style="margin:0 0 14px">Project Reset starts on <b>${esc(niceDay(launch))}</b>. Your app opens the evening before, ${esc(niceDay(launch, -1))}, for your Day 0 set-up night. Until then, log in any time to see your countdown.</p>` : `<p style="margin:0 0 14px">Log in, watch the 3 short videos, and that evening is your Day 0: Your set-up night, where you plan your first day. Day 1 starts the next morning.</p>`}`,
     button: { href: origin + "/app", label: "Log in to Project Reset" }
   });
-  return { subject: "Your targets are set. Time to start", html, text: text(html) + `\n\nLog in: ${origin}/app` };
+  return { subject: launch ? "Your targets are set" : "Your targets are set. Time to start", html, text: text(html) + `\n\nLog in: ${origin}/app` };
 }
 
 export function coachNewSignupEmail(origin, { name, email }) {
@@ -109,3 +109,5 @@ export async function verifyStripe(payload, header, secret) {
   const mac = [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${t}.${payload}`)))].map(b => b.toString(16).padStart(2, "0")).join("");
   return sigs.some(s => s.length === mac.length && [...s].reduce((r, c, i) => r | (c.charCodeAt(0) ^ mac.charCodeAt(i)), 0) === 0);
 }
+
+function niceDay(ymd, add = 0) { const d = new Date(ymd + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + add); return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); }
