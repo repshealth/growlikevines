@@ -2223,7 +2223,7 @@ function introView(c){
 const BILLING_URL="https://billing.stripe.com/p/login/14keXXarc4nV49i6oo";
 const billingNote=()=>`<p class="muted" style="font-size:13px">Your payment: <a href="${BILLING_URL}" target="_blank" rel="noopener">manage your card or cancel your trial</a>. Cancel within your first 7 days and you won't be charged.</p>`;
 /* ---------- pre-launch countdown: clients who join before the start date ---------- */
-const DEFAULT_LAUNCH="2027-01-04";
+const DEFAULT_LAUNCH="";
 const launchYmd=()=>{const st=DATA.settings||{};return st.launch===undefined||st.launch===null?DEFAULT_LAUNCH:st.launch};
 const launchDate=()=>{const l=launchYmd();return l?parseYmd(l):null};
 const day0Date=()=>{const d=launchDate();return d?addDays(d,-1):null};
