@@ -156,7 +156,7 @@ const publicUser = u => ({
 const INTRO_VIDEOS = ["overview", "meals", "workout"];
 
 // Day 1 for everyone who joins before it (pre-purchases). "" means no start date: clients start straight away.
-const DEFAULT_LAUNCH = "2027-01-04";
+const DEFAULT_LAUNCH = "";
 async function getLaunch(db) {
   const r = await db.prepare("SELECT value FROM settings WHERE key = 'launch'").first();
   return r ? String(JSON.parse(r.value).date || "") : DEFAULT_LAUNCH;
